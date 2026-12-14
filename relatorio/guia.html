@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Guia rápido – Otimizador de Transporte</title>
+<style>
+  @page { size: A4; margin: 1.8cm 2cm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1e293b; }
+  h1 { font-size: 19pt; margin: 0; color: #0f172a; }
+  .sub { color: #64748b; margin: 2px 0 14px; }
+  h2 { font-size: 13pt; color: #1d4ed8; border-bottom: 2px solid #dbeafe; padding-bottom: 3px; margin-top: 22px; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  pre { background: #f1f5f9; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 6px; font-size: 9pt; line-height: 1.4; white-space: pre-wrap; page-break-inside: avoid; }
+  code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 8px; text-align: left; }
+  th { background: #eff6ff; }
+  .box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 8px 12px; margin: 8px 0; page-break-inside: avoid; }
+  .dica { background: #ecfdf5; border-left: 4px solid #16a34a; padding: 8px 12px; margin: 8px 0; page-break-inside: avoid; }
+  ol li, ul li { margin: 3px 0; }
+  .quebra { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Guia rápido — Otimizador de Transporte</h1>
+<div class="sub">Como funciona o Método de Transporte e como testar seus próprios exemplos no sistema<br>
+Gabriel Gasparotto Pantaleão · Mikael Lino · Victor Benatti · Ryan Lima</div>
+
+<h2>1. O Método de Transporte em 1 minuto</h2>
+<p>Você tem <b>origens</b> (fábricas), cada uma com uma <b>oferta</b> (quanto consegue produzir), e <b>destinos</b> (centros de distribuição), cada um com uma <b>demanda</b> (quanto precisa receber). Cada rota origem → destino tem um <b>custo por unidade</b>. A pergunta é: <i>quanto mandar por cada rota para atender todo mundo gastando o mínimo?</i></p>
+
+<div class="box">
+<b>Variáveis:</b> x<sub>ij</sub> = unidades enviadas da origem <i>i</i> para o destino <i>j</i><br>
+<b>Objetivo:</b> Min Z = Σ custo<sub>ij</sub> × x<sub>ij</sub> &nbsp;(soma do custo de todas as rotas)<br>
+<b>Oferta:</b> o que sai de cada origem ≤ sua capacidade<br>
+<b>Demanda:</b> o que chega a cada destino ≥ sua necessidade<br>
+<b>Não negatividade:</b> x<sub>ij</sub> ≥ 0
+</div>
+
+<ul>
+<li><b>Balanceado:</b> oferta total = demanda total. Tudo que é produzido é enviado.</li>
+<li><b>Oferta &gt; demanda:</b> continua tendo solução; sobra estoque em alguma fábrica.</li>
+<li><b>Oferta &lt; demanda:</b> <b>não tem solução</b> (status <i>Infeasible</i>), porque é impossível atender todos.</li>
+<li>Na solução ótima, no máximo <b>origens + destinos − 1</b> rotas são usadas. As demais ficam zeradas.</li>
+</ul>
+<p>O PuLP monta essas equações e o solver CBC encontra a resposta ótima, com garantia matemática, em milissegundos.</p>
+
+<h2>2. Instalação (uma vez só)</h2>
+<pre>pip install -r requirements.txt</pre>
+<p>Instala <code>pulp</code> (modelo + solver), <code>pandas</code> (tabelas), <code>matplotlib</code>/<code>plotly</code> (gráficos) e <code>streamlit</code> (front-end).</p>
+
+<h2>3. Testando pelo front-end (jeito mais fácil)</h2>
+<pre>streamlit run app.py</pre>
+<p>O navegador abre em <code>http://localhost:8501</code>.</p>
+<ol>
+<li>Na aba <b>Simulador</b>, dê <b>duplo clique</b> em qualquer célula de custo, oferta ou demanda e digite o novo valor.</li>
+<li>Aperte <b>Enter</b>: o modelo é resolvido na hora e todos os cards, gráficos e tabelas se atualizam.</li>
+<li>Uma faixa colorida avisa se o problema está <b>balanceado</b> (verde), com <b>sobra</b> (azul) ou <b>sem solução</b> (amarelo).</li>
+<li>O card de custo mostra quanto o seu exemplo ficou mais caro ou mais barato que o original.</li>
+<li>Botão <b>“Restaurar dados originais”</b> volta tudo ao enunciado.</li>
+<li>A aba <b>Cenários da Etapa 5</b> mostra os cenários A, B e C prontos, e a aba <b>Modelo matemático</b> traz as fórmulas.</li>
+</ol>
+
+<div class="dica"><b>Ideias para testar:</b> zere o custo de uma rota e veja ela virar prioridade · coloque um custo enorme (ex.: 999) para “bloquear” uma rota · aumente uma demanda sem mexer na oferta para ver o aviso de inviável · dobre a oferta de uma fábrica barata e veja o custo cair.</div>
+
+<h2 class="quebra">4. Testando pelo código (<code>transporte.py</code>)</h2>
+<p>Abra o arquivo e altere só a seção <b>“# 1. Dados do problema”</b>. O resto do modelo se adapta sozinho, porque é todo construído com laços <code>for</code>.</p>
+<pre>fabricas = ["Fabrica1", "Fabrica2", "Fabrica3", "Fabrica4"]
+cds      = ["CD1", "CD2", "CD3", "CD4", "CD5"]
+
+matriz_custos = [          # 1 linha por fábrica, 1 coluna por CD
+    [8, 6, 10, 9, 7],
+    [9, 12, 13, 7, 5],
+    [14, 9, 16, 5, 11],
+    [6, 8, 7, 12, 10],
+]
+oferta  = {"Fabrica1": 500, "Fabrica2": 400, "Fabrica3": 600, "Fabrica4": 500}
+demanda = {"CD1": 300, "CD2": 450, "CD3": 400, "CD4": 350, "CD5": 500}</pre>
+<p>Depois rode:</p>
+<pre>python transporte.py</pre>
+<p>O terminal mostra status, quantidades, custo mínimo, as respostas de análise e os cenários. Os gráficos (PNG) e as tabelas (CSV) são salvos na pasta <code>resultados/</code>.</p>
+
+<h3>Exemplo: adicionar uma 5ª fábrica</h3>
+<pre>fabricas = ["Fabrica1", "Fabrica2", "Fabrica3", "Fabrica4", "Fabrica5"]
+matriz_custos = [..., [7, 7, 7, 7, 7]]      # + 1 linha com os custos da nova fábrica
+oferta["Fabrica5"] = 300                    # + a capacidade dela</pre>
+<p><b>Regras:</b> a matriz precisa ter <b>uma linha por fábrica e uma coluna por CD</b>, na mesma ordem das listas, e os nomes em <code>oferta</code> e <code>demanda</code> precisam ser iguais aos das listas.</p>
+
+<div class="dica"><b>Atenção:</b> a seção de cenários (Etapa 5) no fim do arquivo usa nomes fixos (<code>"CD3"</code>, <code>"Fabrica1"</code>, <code>"Fabrica2"</code>). Se você renomear ou remover esses itens, ajuste ou comente essa parte.</div>
+
+<h2>5. Como ler o resultado</h2>
+<table>
+<tr><th>Saída</th><th>Significado</th></tr>
+<tr><td><b>Optimal</b></td><td>Solução ótima encontrada; não existe distribuição mais barata.</td></tr>
+<tr><td><b>Infeasible</b></td><td>Impossível atender as restrições (geralmente oferta &lt; demanda).</td></tr>
+<tr><td>Quantidade 0 numa rota</td><td>Rota não utilizada: existe caminho mais barato.</td></tr>
+<tr><td>Custo mínimo total</td><td>Valor da função objetivo Z = Σ custo × quantidade.</td></tr>
+<tr><td>Matriz de distribuição</td><td>Linhas = quanto cada fábrica envia; colunas = quanto cada CD recebe.</td></tr>
+</table>
+
+<h2>6. Mapa dos arquivos</h2>
+<table>
+<tr><th>Arquivo</th><th>Para que serve</th></tr>
+<tr><td><code>transporte.py</code></td><td>Programa principal do trabalho (etapas 1–11, análise e cenários)</td></tr>
+<tr><td><code>app.py</code></td><td>Front-end interativo (Streamlit)</td></tr>
+<tr><td><code>modelo.py</code></td><td>Função <code>resolver()</code> usada pelo front-end</td></tr>
+<tr><td><code>resultados/</code></td><td>Gráficos e tabelas gerados ao rodar <code>transporte.py</code></td></tr>
+<tr><td><code>relatorio/</code></td><td>Relatório técnico e este guia (PDF + HTML editável)</td></tr>
+<tr><td><code>capturas/</code></td><td>Prints e saída do terminal</td></tr>
+</table>
+
+</body>
+</html>
