@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório Técnico – Método de Transporte</title>
+<style>
+  @page { size: A4; margin: 2cm 2cm 2cm 2.5cm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.5; color: #1e293b; }
+  h1 { font-size: 20pt; margin: 0 0 4px; color: #0f172a; }
+  h2 { font-size: 14pt; color: #1d4ed8; border-bottom: 2px solid #dbeafe; padding-bottom: 4px; margin-top: 28px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 16px 0 4px; color: #0f172a; page-break-after: avoid; }
+  p { margin: 6px 0; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 10pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: center; }
+  th { background: #eff6ff; }
+  td.l, th.l { text-align: left; }
+  .capa { height: 24cm; display: flex; flex-direction: column; justify-content: center; text-align: center; page-break-after: always; }
+  .capa h1 { font-size: 26pt; }
+  .capa .sub { font-size: 14pt; color: #475569; margin-top: 8px; }
+  .capa .info { margin-top: 3cm; font-size: 11pt; color: #334155; line-height: 2; }
+  .eq { background: #f8fafc; border-left: 3px solid #2563eb; padding: 8px 14px; margin: 8px 0; font-family: "Cambria Math", "Times New Roman", serif; font-size: 12pt; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px 14px; border-radius: 6px; font-size: 8.5pt; line-height: 1.35; white-space: pre-wrap; page-break-inside: avoid; }
+  pre.code { background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
+  figure { margin: 12px 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; }
+  figcaption { font-size: 9.5pt; color: #64748b; margin-top: 4px; }
+  .destaque { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 8px 12px; border-radius: 6px; }
+  .pos { color: #b91c1c; } .neg { color: #15803d; }
+  .quebra { page-break-before: always; }
+  ol li, ul li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<div class="capa">
+  <h1>Otimização de Transporte com Programação Linear</h1>
+  <div class="sub">Relatório técnico — P2 · Programação Linear e suas aplicações</div>
+  <div class="sub">Método de Transporte resolvido em Python com a biblioteca PuLP</div>
+  <div class="info">
+    Curso: Análise e Desenvolvimento de Sistemas, 5º termo<br>
+    Integrantes: ______________________________________<br>
+    Data: dezembro de 2026
+  </div>
+</div>
+
+<h2>Sumário executivo</h2>
+<p>A empresa distribui alimentos de <b>4 fábricas</b> para <b>5 centros de distribuição (CDs)</b>, com oferta total igual à demanda total (2.000 unidades). Formulamos o problema como um modelo de transporte balanceado e o resolvemos com o solver CBC, por meio da biblioteca PuLP.</p>
+<div class="destaque">O <b>custo mínimo de transporte é de R$ 12.900,00</b>. Ele usa 8 das 20 rotas possíveis, atende 100% da demanda e respeita todas as capacidades. Entre os cenários analisados, o aumento da demanda do CD3 (A) foi o que mais encareceu a operação (+5,43%). Já a realocação de 150 unidades da Fábrica 1 para a Fábrica 4 (C) <b>reduziu</b> o custo em 2,33%.</div>
+
+<!-- ============================================================ -->
+<h2>1. Fundamentação teórica</h2>
+
+<h3>1.1 Programação Linear</h3>
+<p>A Programação Linear (PL) é uma técnica da Pesquisa Operacional que busca o melhor valor (máximo ou mínimo) de uma função linear, sujeita a um conjunto de restrições também lineares. Ela é aplicada quando recursos limitados, como capacidade, dinheiro ou tempo, precisam ser distribuídos entre atividades concorrentes da forma mais eficiente possível. Algoritmos como o Simplex garantem encontrar a solução ótima global, quando ela existe.</p>
+
+<h3>1.2 Método de Transporte</h3>
+<p>O Método de Transporte é um caso particular da PL. Ele trata da distribuição de um produto de <i>m</i> origens, cada uma com uma oferta, para <i>n</i> destinos, cada um com uma demanda, ao menor custo total. Cada par origem–destino é uma rota com custo unitário conhecido. Quando a oferta total é igual à demanda total, o problema é chamado de <b>balanceado</b>, que é o caso deste trabalho (2.000 = 2.000).</p>
+
+<h3>1.3 Oferta e demanda</h3>
+<p><b>Oferta</b> é a quantidade máxima que cada origem consegue disponibilizar, ou seja, a capacidade de produção de cada fábrica. <b>Demanda</b> é a quantidade que cada destino precisa receber, isto é, o consumo de cada CD. O modelo deve garantir que nenhuma fábrica envie mais do que produz e que todo CD receba o que precisa.</p>
+
+<h3>1.4 Variáveis de decisão</h3>
+<p>São as incógnitas que o modelo determina: os valores que o gestor pode controlar. Aqui, cada variável <i>x<sub>ij</sub></i> representa quantas unidades sairão da fábrica <i>i</i> para o CD <i>j</i>, o que dá 4 × 5 = 20 variáveis.</p>
+
+<h3>1.5 Função objetivo</h3>
+<p>É a expressão matemática que se quer otimizar. Neste problema, é o custo total de transporte: a soma, em todas as rotas, do custo unitário multiplicado pela quantidade enviada. O objetivo é <b>minimizá-la</b>.</p>
+
+<h3>1.6 Restrições</h3>
+<p>Restrições são as condições que qualquer solução precisa respeitar e que definem a região de soluções viáveis. No transporte, temos restrições de oferta (capacidade de cada fábrica), de demanda (necessidade de cada CD) e de não negatividade (não existe envio negativo).</p>
+
+<h3>1.7 Importância da otimização de custos logísticos</h3>
+<p>O frete costuma ser um dos maiores componentes do custo logístico. Quando as entregas são decididas por hábito ou intuição, é comum usar rotas caras sem necessidade. A otimização matemática dá a melhor combinação possível de forma objetiva e reproduzível. Ela também permite simular cenários (alta de demanda, reajuste de frete, queda de capacidade) antes que aconteçam, o que melhora margens, preços e competitividade.</p>
+
+<!-- ============================================================ -->
+<h2 class="quebra">2. Modelagem matemática</h2>
+
+<h3>Dados</h3>
+<table>
+<tr><th class="l">Origem / Destino</th><th>CD1</th><th>CD2</th><th>CD3</th><th>CD4</th><th>CD5</th><th>Oferta</th></tr>
+<tr><td class="l">Fábrica 1</td><td>8</td><td>6</td><td>10</td><td>9</td><td>7</td><td>500</td></tr>
+<tr><td class="l">Fábrica 2</td><td>9</td><td>12</td><td>13</td><td>7</td><td>5</td><td>400</td></tr>
+<tr><td class="l">Fábrica 3</td><td>14</td><td>9</td><td>16</td><td>5</td><td>11</td><td>600</td></tr>
+<tr><td class="l">Fábrica 4</td><td>6</td><td>8</td><td>7</td><td>12</td><td>10</td><td>500</td></tr>
+<tr><th class="l">Demanda</th><th>300</th><th>450</th><th>400</th><th>350</th><th>500</th><th>2.000</th></tr>
+</table>
+<p style="font-size:9.5pt;color:#64748b">Custos em R$ por unidade transportada.</p>
+
+<h3>a) Variáveis de decisão</h3>
+<div class="eq">x<sub>ij</sub> = quantidade transportada da Fábrica <i>i</i> para o CD <i>j</i>, &nbsp; i ∈ {1,2,3,4}, &nbsp; j ∈ {1,2,3,4,5} &nbsp; (20 variáveis)</div>
+
+<h3>b) Função objetivo</h3>
+<div class="eq">Min Z = 8x<sub>11</sub> + 6x<sub>12</sub> + 10x<sub>13</sub> + 9x<sub>14</sub> + 7x<sub>15</sub>
+ + 9x<sub>21</sub> + 12x<sub>22</sub> + 13x<sub>23</sub> + 7x<sub>24</sub> + 5x<sub>25</sub><br>
+ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 14x<sub>31</sub> + 9x<sub>32</sub> + 16x<sub>33</sub> + 5x<sub>34</sub> + 11x<sub>35</sub>
+ + 6x<sub>41</sub> + 8x<sub>42</sub> + 7x<sub>43</sub> + 12x<sub>44</sub> + 10x<sub>45</sub><br>
+ Forma compacta: &nbsp; Min Z = Σ<sub>i</sub> Σ<sub>j</sub> c<sub>ij</sub> · x<sub>ij</sub></div>
+
+<h3>c) Restrições de oferta (4 fábricas)</h3>
+<div class="eq">
+x<sub>11</sub> + x<sub>12</sub> + x<sub>13</sub> + x<sub>14</sub> + x<sub>15</sub> ≤ 500 &nbsp;&nbsp;(Fábrica 1)<br>
+x<sub>21</sub> + x<sub>22</sub> + x<sub>23</sub> + x<sub>24</sub> + x<sub>25</sub> ≤ 400 &nbsp;&nbsp;(Fábrica 2)<br>
+x<sub>31</sub> + x<sub>32</sub> + x<sub>33</sub> + x<sub>34</sub> + x<sub>35</sub> ≤ 600 &nbsp;&nbsp;(Fábrica 3)<br>
+x<sub>41</sub> + x<sub>42</sub> + x<sub>43</sub> + x<sub>44</sub> + x<sub>45</sub> ≤ 500 &nbsp;&nbsp;(Fábrica 4)</div>
+
+<h3>d) Restrições de demanda (5 CDs)</h3>
+<div class="eq">
+x<sub>11</sub> + x<sub>21</sub> + x<sub>31</sub> + x<sub>41</sub> ≥ 300 &nbsp;&nbsp;(CD1)<br>
+x<sub>12</sub> + x<sub>22</sub> + x<sub>32</sub> + x<sub>42</sub> ≥ 450 &nbsp;&nbsp;(CD2)<br>
+x<sub>13</sub> + x<sub>23</sub> + x<sub>33</sub> + x<sub>43</sub> ≥ 400 &nbsp;&nbsp;(CD3)<br>
+x<sub>14</sub> + x<sub>24</sub> + x<sub>34</sub> + x<sub>44</sub> ≥ 350 &nbsp;&nbsp;(CD4)<br>
+x<sub>15</sub> + x<sub>25</sub> + x<sub>35</sub> + x<sub>45</sub> ≥ 500 &nbsp;&nbsp;(CD5)</div>
+<p>Como o problema é balanceado, na solução ótima as desigualdades ficam ativas (viram igualdades): cada fábrica envia exatamente sua capacidade e cada CD recebe exatamente sua demanda.</p>
+
+<h3>e) Não negatividade</h3>
+<div class="eq">x<sub>ij</sub> ≥ 0 &nbsp;&nbsp; para todo i, j</div>
+
+<!-- ============================================================ -->
+<h2 class="quebra">3. Desenvolvimento do programa em Python</h2>
+<p>O programa <code>transporte.py</code> segue a estrutura pedida no enunciado, em seções numeradas de 1 a 11. Nenhuma variável ou restrição é escrita à mão: tudo é gerado por laços sobre as listas de fábricas e CDs, de modo que o mesmo código resolve problemas de qualquer tamanho.</p>
+
+<pre class="code">import pulp
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# 1. Dados do problema
+fabricas = ["Fabrica1", "Fabrica2", "Fabrica3", "Fabrica4"]
+cds      = ["CD1", "CD2", "CD3", "CD4", "CD5"]
+matriz_custos = [[8, 6, 10, 9, 7], [9, 12, 13, 7, 5], [14, 9, 16, 5, 11], [6, 8, 7, 12, 10]]
+custos  = {(f, c): matriz_custos[i][j] for i, f in enumerate(fabricas) for j, c in enumerate(cds)}
+oferta  = {"Fabrica1": 500, "Fabrica2": 400, "Fabrica3": 600, "Fabrica4": 500}
+demanda = {"CD1": 300, "CD2": 450, "CD3": 400, "CD4": 350, "CD5": 500}
+
+# 2. Criar o modelo de minimização
+modelo = pulp.LpProblem("Transporte", pulp.LpMinimize)
+
+# 3. Criar as variáveis de decisão (20 de uma vez, todas >= 0)
+rotas = [(i, j) for i in fabricas for j in cds]
+x = pulp.LpVariable.dicts("x", rotas, lowBound=0, cat="Continuous")
+
+# 4. Função objetivo
+modelo += pulp.lpSum(custos[(i, j)] * x[(i, j)] for i in fabricas for j in cds)
+
+# 5. Restrições de oferta
+for i in fabricas:
+    modelo += pulp.lpSum(x[(i, j)] for j in cds) &lt;= oferta[i], f"Oferta_{i}"
+
+# 6. Restrições de demanda
+for j in cds:
+    modelo += pulp.lpSum(x[(i, j)] for i in fabricas) &gt;= demanda[j], f"Demanda_{j}"
+
+# 7. Resolver
+modelo.solve(pulp.PULP_CBC_CMD(msg=False))
+print(pulp.LpStatus[modelo.status])          # 8. resultados
+custo_total = pulp.value(modelo.objective)   # 9. custo mínimo</pre>
+
+<h3>Explicação dos elementos principais</h3>
+<ul>
+<li><b>pulp.LpProblem(..., LpMinimize)</b>: cria o modelo e define que a função objetivo será minimizada.</li>
+<li><b>LpVariable.dicts("x", rotas, lowBound=0)</b>: cria automaticamente um dicionário com uma variável para cada par (fábrica, CD). O <code>lowBound=0</code> já impõe a não negatividade. Com isso, <code>x[("Fabrica1","CD3")]</code> é a variável <i>x<sub>13</sub></i>.</li>
+<li><b>pulp.lpSum(...)</b>: soma uma sequência de termos lineares e monta uma única expressão. Na função objetivo, soma os 20 produtos custo × quantidade; nas restrições, soma as variáveis de uma linha (oferta) ou de uma coluna (demanda).</li>
+<li><b>Restrições de oferta</b>: um <code>for</code> sobre as fábricas gera 4 restrições do tipo “o que sai da fábrica ≤ capacidade”.</li>
+<li><b>Restrições de demanda</b>: um <code>for</code> sobre os CDs gera 5 restrições do tipo “o que chega ao CD ≥ demanda”.</li>
+<li><b>modelo.solve()</b>: envia o modelo ao solver CBC (incluído no PuLP), que aplica Simplex/Branch-and-Bound e devolve o status e os valores ótimos de cada variável (<code>varValue</code>).</li>
+</ul>
+<p>O código foi encapsulado em uma função <code>resolver_transporte(custos, oferta, demanda)</code>, o que permite rodar os três cenários da Etapa 5 apenas trocando os dados de entrada. Também foi feito um front-end interativo (<code>app.py</code>, em Streamlit) que usa o mesmo modelo e permite editar todos os dados e ver a nova solução na hora.</p>
+
+<h3>Captura da execução (terminal)</h3>
+<pre>$ python transporte.py
+
+============================================================
+Cenario Original
+============================================================
+Status da solução: Optimal
+
+Quantidades transportadas:
+  Fabrica1 -> CD1:    200 un  x R$  8.00
+  Fabrica1 -> CD2:    200 un  x R$  6.00
+  Fabrica1 -> CD5:    100 un  x R$  7.00
+  Fabrica2 -> CD5:    400 un  x R$  5.00
+  Fabrica3 -> CD2:    250 un  x R$  9.00
+  Fabrica3 -> CD4:    350 un  x R$  5.00
+  Fabrica4 -> CD1:    100 un  x R$  6.00
+  Fabrica4 -> CD3:    400 un  x R$  7.00
+  (demais 12 rotas: 0 un — rota não utilizada)
+
+Custo mínimo total: R$ 12,900.00
+
+Matriz de distribuição (unidades):
+CD          CD1    CD2    CD3    CD4    CD5  Total enviado
+Fabrica1  200.0  200.0    0.0    0.0  100.0          500.0
+Fabrica2    0.0    0.0    0.0    0.0  400.0          400.0
+Fabrica3    0.0  250.0    0.0  350.0    0.0          600.0
+Fabrica4  100.0    0.0  400.0    0.0    0.0          500.0</pre>
+<p style="font-size:9.5pt;color:#64748b">A saída completa, com os cenários, está em <code>capturas/saida_terminal.txt</code>.</p>
+
+<!-- ============================================================ -->
+<h2 class="quebra">4. Análise dos resultados (cenário original)</h2>
+
+<table>
+<tr><th class="l">Fábrica</th><th>CD1</th><th>CD2</th><th>CD3</th><th>CD4</th><th>CD5</th><th>Total enviado</th><th>Capacidade</th></tr>
+<tr><td class="l">Fábrica 1</td><td>200</td><td>200</td><td>0</td><td>0</td><td>100</td><td>500</td><td>500</td></tr>
+<tr><td class="l">Fábrica 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>400</td><td>400</td><td>400</td></tr>
+<tr><td class="l">Fábrica 3</td><td>0</td><td>250</td><td>0</td><td>350</td><td>0</td><td>600</td><td>600</td></tr>
+<tr><td class="l">Fábrica 4</td><td>100</td><td>0</td><td>400</td><td>0</td><td>0</td><td>500</td><td>500</td></tr>
+<tr><th class="l">Recebido</th><th>300</th><th>450</th><th>400</th><th>350</th><th>500</th><th>2.000</th><th>2.000</th></tr>
+<tr><th class="l">Demanda</th><th>300</th><th>450</th><th>400</th><th>350</th><th>500</th><th>2.000</th><th></th></tr>
+</table>
+
+<ol>
+<li><b>Custo mínimo encontrado:</b> R$ 12.900,00 (status <i>Optimal</i>).</li>
+<li><b>Quanto cada fábrica envia a cada CD:</b> conforme a tabela acima. Fábrica 1 → CD1 (200), CD2 (200), CD5 (100); Fábrica 2 → CD5 (400); Fábrica 3 → CD2 (250), CD4 (350); Fábrica 4 → CD1 (100), CD3 (400).</li>
+<li><b>Rotas utilizadas (8):</b> F1→CD1, F1→CD2, F1→CD5, F2→CD5, F3→CD2, F3→CD4, F4→CD1, F4→CD3. Esse número bate com a teoria: uma solução básica do transporte tem no máximo m + n − 1 = 4 + 5 − 1 = 8 rotas ativas.</li>
+<li><b>Rotas não utilizadas (12):</b> F1→CD3, F1→CD4, F2→CD1, F2→CD2, F2→CD3, F2→CD4, F3→CD1, F3→CD3, F3→CD5, F4→CD2, F4→CD4, F4→CD5. Entre elas estão as rotas mais caras da matriz (F3→CD3 a R$ 16, F3→CD1 a R$ 14, F2→CD3 a R$ 13).</li>
+<li><b>Todas as demandas foram atendidas?</b> Sim. Cada CD recebeu exatamente sua demanda.</li>
+<li><b>Todas as capacidades foram respeitadas?</b> Sim. Cada fábrica enviou exatamente a sua capacidade, sem excedê-la, como esperado num problema balanceado.</li>
+<li><b>Fábrica com maior volume:</b> Fábrica 3, com 600 unidades (CD2 e CD4). Ela também aproveita uma das rotas mais baratas da matriz, F3→CD4 a R$ 5.</li>
+<li><b>Importância do Python:</b> resolver 20 variáveis e 9 restrições à mão (pelo método do Custo Mínimo/Vogel seguido de MODI) é trabalhoso e sujeito a erro. Com Python e PuLP, o modelo é escrito de forma quase idêntica à notação matemática, resolvido em milissegundos com garantia de otimalidade e reexecutado para qualquer cenário apenas trocando os dados. Bibliotecas como pandas e matplotlib ainda automatizam a geração de tabelas e gráficos para apoiar a decisão.</li>
+</ol>
+
+<figure><img src="../resultados/grafico_qtd_por_fabrica.png" style="width:72%">
+<figcaption>Figura 1 – Quantidade transportada por fábrica (cenário original).</figcaption></figure>
+
+<table>
+<tr><th class="l">Rota</th><th>Quantidade</th><th>Custo unitário</th><th>Custo da rota</th><th>% do total</th></tr>
+<tr><td class="l">Fábrica 4 → CD3</td><td>400</td><td>R$ 7,00</td><td>R$ 2.800,00</td><td>21,7%</td></tr>
+<tr><td class="l">Fábrica 3 → CD2</td><td>250</td><td>R$ 9,00</td><td>R$ 2.250,00</td><td>17,4%</td></tr>
+<tr><td class="l">Fábrica 2 → CD5</td><td>400</td><td>R$ 5,00</td><td>R$ 2.000,00</td><td>15,5%</td></tr>
+<tr><td class="l">Fábrica 3 → CD4</td><td>350</td><td>R$ 5,00</td><td>R$ 1.750,00</td><td>13,6%</td></tr>
+<tr><td class="l">Fábrica 1 → CD1</td><td>200</td><td>R$ 8,00</td><td>R$ 1.600,00</td><td>12,4%</td></tr>
+<tr><td class="l">Fábrica 1 → CD2</td><td>200</td><td>R$ 6,00</td><td>R$ 1.200,00</td><td>9,3%</td></tr>
+<tr><td class="l">Fábrica 1 → CD5</td><td>100</td><td>R$ 7,00</td><td>R$ 700,00</td><td>5,4%</td></tr>
+<tr><td class="l">Fábrica 4 → CD1</td><td>100</td><td>R$ 6,00</td><td>R$ 600,00</td><td>4,7%</td></tr>
+<tr><th class="l">Total</th><th>2.000</th><th></th><th>R$ 12.900,00</th><th>100%</th></tr>
+</table>
+
+<figure><img src="../resultados/grafico_custo_por_rota.png" style="width:78%">
+<figcaption>Figura 2 – Custo de transporte por rota utilizada.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h2 class="quebra">5. Análise de cenários</h2>
+
+<h3>Cenário A – Aumento da demanda do CD3 (+100 unidades)</h3>
+<p>A demanda do CD3 passa de 400 para 500 e a demanda total vai para 2.100. Para manter o problema balanceado, é preciso aumentar em 100 unidades a oferta de alguma fábrica. Em vez de escolher no palpite, <b>o programa testou as quatro opções</b>:</p>
+<table>
+<tr><th class="l">Fábrica que recebe +100</th><th>Custo mínimo resultante</th></tr>
+<tr><td class="l">Fábrica 1</td><td>R$ 13.800,00</td></tr>
+<tr><td class="l"><b>Fábrica 2</b></td><td><b>R$ 13.600,00</b></td></tr>
+<tr><td class="l">Fábrica 3</td><td>R$ 14.100,00</td></tr>
+<tr><td class="l">Fábrica 4</td><td>R$ 13.600,00</td></tr>
+</table>
+<p><b>Justificativa:</b> as Fábricas 2 e 4 empatam no menor custo. Escolhemos a <b>Fábrica 2</b>: com +100, ela passa a abastecer sozinha o CD5 pela rota mais barata da matriz (R$ 5). Isso libera a Fábrica 4 para mandar toda a sua produção (500) ao CD3 a R$ 7, rota muito mais barata que as alternativas para esse CD (R$ 10, 13 e 16). A Fábrica 1 deixa de atender o CD5 e passa a cobrir todo o CD1. O custo sobe R$ 700 (+5,43%), o equivalente a 100 unidades a mais com custo marginal de R$ 7 cada.</p>
+<table>
+<tr><th class="l">Fábrica</th><th>CD1</th><th>CD2</th><th>CD3</th><th>CD4</th><th>CD5</th><th>Total</th></tr>
+<tr><td class="l">Fábrica 1</td><td>300</td><td>200</td><td>0</td><td>0</td><td>0</td><td>500</td></tr>
+<tr><td class="l">Fábrica 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>500</td><td>500</td></tr>
+<tr><td class="l">Fábrica 3</td><td>0</td><td>250</td><td>0</td><td>350</td><td>0</td><td>600</td></tr>
+<tr><td class="l">Fábrica 4</td><td>0</td><td>0</td><td>500</td><td>0</td><td>0</td><td>500</td></tr>
+</table>
+
+<h3>Cenário B – Aumento de 20% nos custos da Fábrica 2</h3>
+<p>Os custos da Fábrica 2 passam a ser 10,80 / 14,40 / 15,60 / 8,40 / 6,00. O novo custo mínimo é <b>R$ 13.300,00</b> (+R$ 400, +3,10%). <b>A distribuição não mudou</b>: a Fábrica 2 continua enviando suas 400 unidades ao CD5. Mesmo a R$ 6, essa rota segue competitiva: as outras opções para o CD5 custam R$ 7 (F1), R$ 10 (F4) e R$ 11 (F3), e mudar a rota forçaria realocações mais caras no restante da rede. Assim, o aumento de custo é absorvido integralmente: 400 un × R$ 1,00 = R$ 400.</p>
+
+<h3>Cenário C – Redução da capacidade da Fábrica 1 (500 → 350)</h3>
+<p>A Fábrica 1 perde 150 unidades e outra fábrica precisa compensar para manter oferta = demanda. O programa testou as três possibilidades:</p>
+<table>
+<tr><th class="l">Fábrica que recebe +150</th><th>Custo mínimo resultante</th></tr>
+<tr><td class="l">Fábrica 2</td><td>R$ 12.750,00</td></tr>
+<tr><td class="l">Fábrica 3</td><td>R$ 13.350,00</td></tr>
+<tr><td class="l"><b>Fábrica 4</b></td><td><b>R$ 12.600,00</b></td></tr>
+</table>
+<p><b>Justificativa:</b> a <b>Fábrica 4</b> é a melhor escolha porque atende o CD1 a R$ 6/un, mais barato que os R$ 8/un da Fábrica 1. As 150 unidades que a F1 mandava ao CD1 passam a sair da F4, uma economia de 150 × R$ 2 = R$ 300. O custo <b>cai</b> para R$ 12.600,00 (−2,33%). Isso mostra que a configuração original de capacidades não era a mais eficiente: transferir produção para a Fábrica 4 é vantajoso.</p>
+<table>
+<tr><th class="l">Fábrica</th><th>CD1</th><th>CD2</th><th>CD3</th><th>CD4</th><th>CD5</th><th>Total</th></tr>
+<tr><td class="l">Fábrica 1</td><td>50</td><td>200</td><td>0</td><td>0</td><td>100</td><td>350</td></tr>
+<tr><td class="l">Fábrica 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>400</td><td>400</td></tr>
+<tr><td class="l">Fábrica 3</td><td>0</td><td>250</td><td>0</td><td>350</td><td>0</td><td>600</td></tr>
+<tr><td class="l">Fábrica 4</td><td>250</td><td>0</td><td>400</td><td>0</td><td>0</td><td>650</td></tr>
+</table>
+
+<h3>Comparação dos três cenários</h3>
+<table>
+<tr><th class="l">Cenário</th><th>Custo mínimo</th><th>Variação (R$)</th><th>Variação (%)</th><th class="l">Distribuição</th></tr>
+<tr><td class="l">Original</td><td>R$ 12.900,00</td><td>—</td><td>—</td><td class="l">8 rotas</td></tr>
+<tr><td class="l">A – CD3 +100 (Fábrica 2 +100)</td><td>R$ 13.600,00</td><td class="pos">+R$ 700,00</td><td class="pos">+5,43%</td><td class="l">Mudou (6 rotas)</td></tr>
+<tr><td class="l">B – Fábrica 2 custos +20%</td><td>R$ 13.300,00</td><td class="pos">+R$ 400,00</td><td class="pos">+3,10%</td><td class="l">Não mudou</td></tr>
+<tr><td class="l">C – F1 = 350 (Fábrica 4 +150)</td><td>R$ 12.600,00</td><td class="neg">−R$ 300,00</td><td class="neg">−2,33%</td><td class="l">Mudou (8 rotas)</td></tr>
+</table>
+
+<figure><img src="../resultados/grafico_comparacao_cenarios.png" style="width:75%">
+<figcaption>Figura 3 – Custo mínimo por cenário.</figcaption></figure>
+
+<p><b>Como as alterações impactaram o custo e a distribuição?</b> O aumento de demanda (A) foi o choque mais caro, porque exige volume extra e reorganiza a rede: a F4 passa a se dedicar ao CD3 e a F1 assume o CD1. O reajuste de frete (B) encareceu a operação, mas sem alterar a rota ótima, já que a Fábrica 2 mantém vantagem relativa no CD5. Já a realocação de capacidade (C) <b>reduziu</b> o custo, porque transferiu produção para uma fábrica com acesso mais barato ao CD1. Em resumo, o modelo mostra que custo logístico depende não só do preço do frete, mas também de <b>onde a capacidade está instalada</b>, e serve como ferramenta para decisões de expansão e negociação de frete.</p>
+
+<!-- ============================================================ -->
+<h2 class="quebra">6. Visualização e front-end</h2>
+<p>Além dos gráficos gerados com matplotlib (Figuras 1 a 3), foi desenvolvida uma interface web em Streamlit (<code>app.py</code>) para demonstração ao vivo. Ela tem três abas:</p>
+<ul>
+<li><b>Simulador:</b> tabelas editáveis de custos, oferta e demanda, com aviso de balanceamento. A cada alteração o modelo é resolvido de novo e são exibidos indicadores (custo mínimo, rotas usadas, custo médio), um diagrama de fluxo fábrica → CD, um gráfico de volume por fábrica com a linha de capacidade, a matriz de distribuição e o custo por rota.</li>
+<li><b>Cenários da Etapa 5:</b> comparação gráfica dos três cenários com o original e detalhamento de cada um.</li>
+<li><b>Modelo matemático:</b> formulação e trecho de código explicado.</li>
+</ul>
+<figure><img src="../capturas/front_dados.jpg" style="width:85%">
+<figcaption>Figura 4 – Front-end: aba Simulador, com os dados editáveis.</figcaption></figure>
+<figure><img src="../capturas/front_cenarios.jpg" style="width:85%">
+<figcaption>Figura 5 – Front-end: comparação dos cenários.</figcaption></figure>
+
+<h2>7. Conclusão</h2>
+<p>A Programação Linear, aplicada pelo Método de Transporte, encontrou a distribuição de menor custo (R$ 12.900,00), atendendo todas as demandas e respeitando todas as capacidades. A implementação em Python com PuLP montou o modelo de forma automática, com laços, <code>LpVariable.dicts</code> e <code>lpSum</code>, e permitiu reavaliar cenários em segundos. A análise mostrou que aumentos de demanda e de frete elevam o custo, enquanto uma melhor alocação da capacidade produtiva pode reduzi-lo. Isso reforça o valor da otimização matemática como apoio à decisão logística.</p>
+
+<h3>Como executar</h3>
+<pre class="code">pip install -r requirements.txt
+python transporte.py        # resolve o modelo, os 3 cenários e gera os gráficos em resultados/
+streamlit run app.py        # abre o front-end interativo no navegador</pre>
+
+</body>
+</html>

@@ -1,0 +1,193 @@
+
+============================================================
+Cenario Original
+============================================================
+Status da solução: Optimal
+
+Quantidades transportadas:
+  Fabrica1 -> CD1:    200 un  x R$  8.00
+  Fabrica1 -> CD2:    200 un  x R$  6.00
+  Fabrica1 -> CD3:      0 un  x R$ 10.00   (rota não utilizada)
+  Fabrica1 -> CD4:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica1 -> CD5:    100 un  x R$  7.00
+  Fabrica2 -> CD1:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica2 -> CD2:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica2 -> CD3:      0 un  x R$ 13.00   (rota não utilizada)
+  Fabrica2 -> CD4:      0 un  x R$  7.00   (rota não utilizada)
+  Fabrica2 -> CD5:    400 un  x R$  5.00
+  Fabrica3 -> CD1:      0 un  x R$ 14.00   (rota não utilizada)
+  Fabrica3 -> CD2:    250 un  x R$  9.00
+  Fabrica3 -> CD3:      0 un  x R$ 16.00   (rota não utilizada)
+  Fabrica3 -> CD4:    350 un  x R$  5.00
+  Fabrica3 -> CD5:      0 un  x R$ 11.00   (rota não utilizada)
+  Fabrica4 -> CD1:    100 un  x R$  6.00
+  Fabrica4 -> CD2:      0 un  x R$  8.00   (rota não utilizada)
+  Fabrica4 -> CD3:    400 un  x R$  7.00
+  Fabrica4 -> CD4:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica4 -> CD5:      0 un  x R$ 10.00   (rota não utilizada)
+
+Custo mínimo total: R$ 12,900.00
+
+Matriz de distribuição (unidades):
+CD          CD1    CD2    CD3    CD4    CD5  Total enviado
+Fabrica                                                   
+Fabrica1  200.0  200.0    0.0    0.0  100.0          500.0
+Fabrica2    0.0    0.0    0.0    0.0  400.0          400.0
+Fabrica3    0.0  250.0    0.0  350.0    0.0          600.0
+Fabrica4  100.0    0.0  400.0    0.0    0.0          500.0
+
+--- Análise dos resultados ---
+1. Custo mínimo: R$ 12,900.00
+3. Rotas utilizadas (8): Fabrica1->CD1, Fabrica1->CD2, Fabrica1->CD5, Fabrica2->CD5, Fabrica3->CD2, Fabrica3->CD4, Fabrica4->CD1, Fabrica4->CD3
+4. Rotas não utilizadas (12): Fabrica1->CD3, Fabrica1->CD4, Fabrica2->CD1, Fabrica2->CD2, Fabrica2->CD3, Fabrica2->CD4, Fabrica3->CD1, Fabrica3->CD3, Fabrica3->CD5, Fabrica4->CD2, Fabrica4->CD4, Fabrica4->CD5
+5. Todas as demandas atendidas? Sim  {'CD1': 300.0, 'CD2': 450.0, 'CD3': 400.0, 'CD4': 350.0, 'CD5': 500.0}
+6. Capacidades respeitadas? Sim  {'Fabrica1': 500.0, 'Fabrica2': 400.0, 'Fabrica3': 600.0, 'Fabrica4': 500.0}
+7. Fábrica com maior volume: Fabrica3 (600 un)
+
+Custo por rota utilizada:
+ Fabrica  CD  Quantidade  Custo_unit  Custo_rota
+Fabrica1 CD1       200.0           8      1600.0
+Fabrica1 CD2       200.0           6      1200.0
+Fabrica1 CD5       100.0           7       700.0
+Fabrica2 CD5       400.0           5      2000.0
+Fabrica3 CD2       250.0           9      2250.0
+Fabrica3 CD4       350.0           5      1750.0
+Fabrica4 CD1       100.0           6       600.0
+Fabrica4 CD3       400.0           7      2800.0
+
+############################################################
+ETAPA 5 - ANÁLISE DE CENÁRIOS
+############################################################
+
+Testando +100 un em cada fábrica:
+  +100 na Fabrica1: custo R$ 13,800.00
+  +100 na Fabrica2: custo R$ 13,600.00
+  +100 na Fabrica3: custo R$ 14,100.00
+  +100 na Fabrica4: custo R$ 13,600.00
+Escolha: Fabrica2 (menor custo total resultante)
+
+============================================================
+Cenario A - CD3 +100, Fabrica2 +100
+============================================================
+Status da solução: Optimal
+
+Quantidades transportadas:
+  Fabrica1 -> CD1:    300 un  x R$  8.00
+  Fabrica1 -> CD2:    200 un  x R$  6.00
+  Fabrica1 -> CD3:      0 un  x R$ 10.00   (rota não utilizada)
+  Fabrica1 -> CD4:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica1 -> CD5:      0 un  x R$  7.00   (rota não utilizada)
+  Fabrica2 -> CD1:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica2 -> CD2:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica2 -> CD3:      0 un  x R$ 13.00   (rota não utilizada)
+  Fabrica2 -> CD4:      0 un  x R$  7.00   (rota não utilizada)
+  Fabrica2 -> CD5:    500 un  x R$  5.00
+  Fabrica3 -> CD1:      0 un  x R$ 14.00   (rota não utilizada)
+  Fabrica3 -> CD2:    250 un  x R$  9.00
+  Fabrica3 -> CD3:      0 un  x R$ 16.00   (rota não utilizada)
+  Fabrica3 -> CD4:    350 un  x R$  5.00
+  Fabrica3 -> CD5:      0 un  x R$ 11.00   (rota não utilizada)
+  Fabrica4 -> CD1:      0 un  x R$  6.00   (rota não utilizada)
+  Fabrica4 -> CD2:      0 un  x R$  8.00   (rota não utilizada)
+  Fabrica4 -> CD3:    500 un  x R$  7.00
+  Fabrica4 -> CD4:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica4 -> CD5:      0 un  x R$ 10.00   (rota não utilizada)
+
+Custo mínimo total: R$ 13,600.00
+
+============================================================
+Cenario B - Custos da Fabrica2 +20%
+============================================================
+Status da solução: Optimal
+
+Quantidades transportadas:
+  Fabrica1 -> CD1:    200 un  x R$  8.00
+  Fabrica1 -> CD2:    200 un  x R$  6.00
+  Fabrica1 -> CD3:      0 un  x R$ 10.00   (rota não utilizada)
+  Fabrica1 -> CD4:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica1 -> CD5:    100 un  x R$  7.00
+  Fabrica2 -> CD1:      0 un  x R$ 10.80   (rota não utilizada)
+  Fabrica2 -> CD2:      0 un  x R$ 14.40   (rota não utilizada)
+  Fabrica2 -> CD3:      0 un  x R$ 15.60   (rota não utilizada)
+  Fabrica2 -> CD4:      0 un  x R$  8.40   (rota não utilizada)
+  Fabrica2 -> CD5:    400 un  x R$  6.00
+  Fabrica3 -> CD1:      0 un  x R$ 14.00   (rota não utilizada)
+  Fabrica3 -> CD2:    250 un  x R$  9.00
+  Fabrica3 -> CD3:      0 un  x R$ 16.00   (rota não utilizada)
+  Fabrica3 -> CD4:    350 un  x R$  5.00
+  Fabrica3 -> CD5:      0 un  x R$ 11.00   (rota não utilizada)
+  Fabrica4 -> CD1:    100 un  x R$  6.00
+  Fabrica4 -> CD2:      0 un  x R$  8.00   (rota não utilizada)
+  Fabrica4 -> CD3:    400 un  x R$  7.00
+  Fabrica4 -> CD4:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica4 -> CD5:      0 un  x R$ 10.00   (rota não utilizada)
+
+Custo mínimo total: R$ 13,300.00
+
+Testando +150 un em cada fábrica:
+  +150 na Fabrica2: custo R$ 12,750.00
+  +150 na Fabrica3: custo R$ 13,350.00
+  +150 na Fabrica4: custo R$ 12,600.00
+Escolha: Fabrica4 (menor custo total resultante)
+
+============================================================
+Cenario C - Fabrica1=350, Fabrica4 +150
+============================================================
+Status da solução: Optimal
+
+Quantidades transportadas:
+  Fabrica1 -> CD1:     50 un  x R$  8.00
+  Fabrica1 -> CD2:    200 un  x R$  6.00
+  Fabrica1 -> CD3:      0 un  x R$ 10.00   (rota não utilizada)
+  Fabrica1 -> CD4:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica1 -> CD5:    100 un  x R$  7.00
+  Fabrica2 -> CD1:      0 un  x R$  9.00   (rota não utilizada)
+  Fabrica2 -> CD2:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica2 -> CD3:      0 un  x R$ 13.00   (rota não utilizada)
+  Fabrica2 -> CD4:      0 un  x R$  7.00   (rota não utilizada)
+  Fabrica2 -> CD5:    400 un  x R$  5.00
+  Fabrica3 -> CD1:      0 un  x R$ 14.00   (rota não utilizada)
+  Fabrica3 -> CD2:    250 un  x R$  9.00
+  Fabrica3 -> CD3:      0 un  x R$ 16.00   (rota não utilizada)
+  Fabrica3 -> CD4:    350 un  x R$  5.00
+  Fabrica3 -> CD5:      0 un  x R$ 11.00   (rota não utilizada)
+  Fabrica4 -> CD1:    250 un  x R$  6.00
+  Fabrica4 -> CD2:      0 un  x R$  8.00   (rota não utilizada)
+  Fabrica4 -> CD3:    400 un  x R$  7.00
+  Fabrica4 -> CD4:      0 un  x R$ 12.00   (rota não utilizada)
+  Fabrica4 -> CD5:      0 un  x R$ 10.00   (rota não utilizada)
+
+Custo mínimo total: R$ 12,600.00
+
+Comparação dos cenários:
+                  Cenario  Custo_minimo  Variacao_R$  Variacao_%
+                 Original     12,900.00         0.00        0.00
+A (CD3+100, Fabrica2+100)     13,600.00       700.00        5.43
+ B (Fabrica2 custos +20%)     13,300.00       400.00        3.10
+ C (F1=350, Fabrica4+150)     12,600.00      -300.00       -2.33
+
+Distribuição - Cenário A:
+CD          CD1    CD2    CD3    CD4    CD5  Total enviado
+Fabrica                                                   
+Fabrica1  300.0  200.0    0.0    0.0    0.0          500.0
+Fabrica2    0.0    0.0    0.0    0.0  500.0          500.0
+Fabrica3    0.0  250.0    0.0  350.0    0.0          600.0
+Fabrica4    0.0    0.0  500.0    0.0    0.0          500.0
+
+Distribuição - Cenário B:
+CD          CD1    CD2    CD3    CD4    CD5  Total enviado
+Fabrica                                                   
+Fabrica1  200.0  200.0    0.0    0.0  100.0          500.0
+Fabrica2    0.0    0.0    0.0    0.0  400.0          400.0
+Fabrica3    0.0  250.0    0.0  350.0    0.0          600.0
+Fabrica4  100.0    0.0  400.0    0.0    0.0          500.0
+
+Distribuição - Cenário C:
+CD          CD1    CD2    CD3    CD4    CD5  Total enviado
+Fabrica                                                   
+Fabrica1   50.0  200.0    0.0    0.0  100.0          350.0
+Fabrica2    0.0    0.0    0.0    0.0  400.0          400.0
+Fabrica3    0.0  250.0    0.0  350.0    0.0          600.0
+Fabrica4  250.0    0.0  400.0    0.0    0.0          650.0
+
+Gráficos e tabelas salvos em: C:\Users\Gabriel\Downloads\Fast\Projetos-Dev\prog-linear\resultados

@@ -1,0 +1,5 @@
+Cenario,Custo_minimo,Variacao_R$,Variacao_%
+Original,12900.0,0.0,0.0
+"A (CD3+100, Fabrica2+100)",13600.0,700.0,5.426356589147287
+B (Fabrica2 custos +20%),13300.0,400.0,3.10077519379845
+"C (F1=350, Fabrica4+150)",12600.0,-300.0,-2.3255813953488373
