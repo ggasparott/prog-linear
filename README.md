@@ -8,10 +8,11 @@ P2 – Programação Linear: Método de Transporte com Python + PuLP.
 
 ```bash
 pip install -r requirements.txt
-python transporte.py
+python transporte.py      # terminal: modelo + cenários + gráficos
+streamlit run app.py      # front-end interativo (http://localhost:8501)
 ```
 
-Os gráficos e CSVs são gerados na pasta `resultados/`.
+Os gráficos e CSVs são gerados em `resultados/`. O relatório técnico está em `relatorio/Relatorio_Tecnico_Metodo_de_Transporte.pdf`.
 
 ## Resultados
 
